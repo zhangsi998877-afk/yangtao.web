@@ -23,8 +23,17 @@
   transform: translateX(-50%);
   height: 100%;
   aspect-ratio: 1;
-  background-size: cover;
   mask-image: linear-gradient(90deg, transparent, #000 7% 93%, transparent);
+}
+.ring-image,
+.work-disc img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ring-image {
+  position: absolute;
+  inset: 0;
 }
 .work-ring canvas {
   width: 100%;
@@ -40,7 +49,7 @@
   width: 55%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: center / cover;
+  overflow: hidden;
   border: 0.4cqw solid #ffffffbd;
   box-shadow: 0 0.6cqw 2cqw #102c5129;
   cursor: zoom-in;
@@ -232,7 +241,7 @@
   }
   .work-arrows button {
     width: 9cqw;
-    min-width: 32px;
+    min-width: 42px;
   }
   .work-label {
     position: relative;
@@ -251,12 +260,15 @@
   .work-swatches {
     margin: 0 0 3cqw -1cqw;
   }
+  .work-swatches button {
+    width: clamp(36px, 10cqw, 44px);
+  }
   .work-play {
-    top: auto;
-    bottom: calc(6cqw + 45px + 3cqw);
+    top: 100cqw;
+    bottom: auto;
     right: 4%;
-    width: 32px;
-    min-height: 32px;
+    width: 40px;
+    min-height: 40px;
     transform: none;
   }
   .work-play svg {
@@ -278,12 +290,11 @@
   }
 }
 
-.work-ring.still-frame[data-moving="true"] {
+.work-ring.still-frame[data-moving="true"] .ring-image {
   animation: soft-pulse 3.35s ease-in-out infinite alternate;
 }
 @keyframes soft-pulse {
   to {
-    background-size: 104%;
-    background-position: center;
+    transform: scale(1.04);
   }
 }

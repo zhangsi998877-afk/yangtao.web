@@ -6,6 +6,16 @@ afterEach(() => {
   cleanup();
 });
 
+if (!HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    this.dispatchEvent(new Event("close"));
+  };
+}
+
 if (!HTMLElement.prototype.animate) {
   HTMLElement.prototype.animate = function animate() {
     return {

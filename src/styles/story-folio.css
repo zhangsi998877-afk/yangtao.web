@@ -229,8 +229,24 @@ body:has(.folio-dialog[open]) { overflow: hidden; }
   .folio-stage { height: 88cqw; --width: 43cqw; }
   .folio .folio-tag { left: 66%; top: 0; }
   .folio-caption { justify-content: space-between; padding: 14px 12px 20px; }
-  .folio-ruler button { font-size: 10px; }
-  .folio-arrows button { width: 38px; height: 40px; }
+  .folio-ruler {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    transform: none;
+    background: none;
+    gap: 3px;
+  }
+  .folio-ruler button { font-size: 13px; padding: 0; height: 40px; border-radius: 10px; }
+  .folio-ruler button::after, .folio-ruler button[aria-current=true]::before { display: none; }
+  .folio-ruler button[aria-current=true] { color: white; background: var(--folio-primary); }
+  .folio-bar > button { min-width: 40px; height: 40px; }
+  .folio-modes button { min-height: 36px; }
+  .folio:fullscreen { overflow-y: auto; justify-content: safe center; }
+  .folio:fullscreen .folio-stage { flex-shrink: 0; }
+  .folio-arrows button { width: 42px; height: 42px; }
+}
+@container (min-width: 360px) and (max-width: 650px) {
+  .folio-ruler { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }
 @container (max-width: 355px) {
   .folio-bar strong { display: none; }

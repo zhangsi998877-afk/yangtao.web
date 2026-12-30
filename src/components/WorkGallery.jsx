@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Pause, Play, X } from "lucide-react";
+import { preview } from "../preview.js";
 import { looks } from "./looks.js";
 import "../styles/work-gallery.css";
 
@@ -109,7 +110,9 @@ export default function WorkGallery({ items }) {
   const [selected, select] = useState(items[0]);
   const current = Math.max(0, items.indexOf(selected));
   const [tone, setTone] = useState(0);
-  const [moving, setMoving] = useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [moving, setMoving] = useState(
+    () => !window.matchMedia("(prefers-reduced-motion: reduce), (pointer: coarse)").matches,
+  );
   const [open, setOpen] = useState(false);
   const dialog = useRef(null);
   const start = useRef(null);
@@ -155,21 +158,19 @@ export default function WorkGallery({ items }) {
             step(start.current > e.clientX ? 1 : -1);
         }}
       >
-        <div
-          className="work-ring"
-          data-moving={moving}
-          style={{ backgroundImage: "url(/media/frames/ring-" + tone + ".webp)" }}
-        >
+        <div className="work-ring" data-moving={moving}>
+          <img className="ring-image" loading="lazy" decoding="async" src={"/media/frames/ring-" + tone + ".webp"} alt="" />
           <FurFrame moving={moving} tone={tone} />
           <button
             type="button"
             className="work-disc"
             aria-label={"放大查看" + active.title}
-            style={{ backgroundImage: 'url("' + active.image + '")' }}
             onClick={(e) => {
               if (!e.detail || start.current === null || Math.abs(start.current - e.clientX) <= 45) zoom();
             }}
-          />
+          >
+            <img loading="lazy" decoding="async" src={preview(active.image)} alt="" />
+          </button>
         </div>
         <div className="work-count" aria-live="polite">
           {String(current + 1).padStart(2, "0")} <span>/ {String(items.length).padStart(2, "0")}</span>
@@ -213,7 +214,7 @@ export default function WorkGallery({ items }) {
               if (items.length > 6) dialog.current.closest(".work-gallery").scrollIntoView({ block: "start" });
             }}
           >
-            <img src={item.image} alt={item.title} loading="lazy" decoding="async" />
+            <img src={item.image} srcSet={preview(item.image) + " 1x"} alt={item.title} loading="lazy" decoding="async" />
           </button>
         ))}
       </div>

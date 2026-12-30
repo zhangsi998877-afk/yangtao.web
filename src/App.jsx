@@ -12,12 +12,13 @@ import {
   Play,
   Plus,
   Images,
+  ZoomIn,
 } from "lucide-react";
 import StoryFolio from "./components/StoryFolio.jsx";
-import { AnimatePresence, motion } from "framer-motion";
+import { preview } from "./preview.js";
 import React, { useEffect, useState } from "react";
 
-import { CONTACT_ITEMS, HERO_ICONS } from "./data.js";
+import { CONTACT_ITEMS } from "./data.js";
 
 const PUBLIC_GALLERY_IMAGES = [
   "09c798f57e8a429e988cacebedc57a89.webp",
@@ -158,39 +159,30 @@ const STORY_GALLERY_IMAGES = [
 ].map((item) => ({ ...item, src: encodeURI(item.src) }));
 
 function QrModal({ src, label, onClose }) {
-  const { X } = HERO_ICONS;
-
+  const ref = React.useRef(null);
   useEffect(() => {
-    const onKeyDown = (e) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+    ref.current.showModal();
+  }, []);
 
   return (
-    <AnimatePresence>
-      <motion.div
-        className="qr-modal-backdrop"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onClick={onClose}
-      >
-        <motion.div
-          className="qr-modal-card"
-          initial={{ opacity: 0, scale: 0.94, y: 16 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.94, y: 16 }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <button type="button" onClick={onClose} className="icon-button" aria-label="关闭">
-            <X className="icon-small" />
-          </button>
-          <p className="section-kicker">{label}</p>
-          <img src={src} alt={label} className="qr-modal-image" />
-          <p className="muted-copy">长按或扫码查看</p>
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>
+    <dialog
+      className="qr-modal-card"
+      ref={ref}
+      aria-label={label}
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === ref.current) ref.current.close();
+      }}
+    >
+      <div>
+        <button type="button" onClick={() => ref.current.close()} className="icon-button" aria-label="关闭">
+          <X className="icon-small" />
+        </button>
+        <p className="section-kicker">{label}</p>
+        <img src={src} alt={label} className="qr-modal-image" />
+        <p className="muted-copy">长按或扫码查看</p>
+      </div>
+    </dialog>
   );
 }
 
@@ -296,12 +288,25 @@ export function Header() {
   const [open, setOpen] = useState(false);
   const [dark, setDark] = useState(() => {
     try {
-      return localStorage.getItem("yt-theme") === "dark";
+      return ["dark", "night"].includes(localStorage.getItem("yt-theme"));
     } catch {
       return false;
     }
   });
   const [active, setActive] = useState("hero");
+  const header = React.useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event) => {
+      if (!header.current.contains(event.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, [open]);
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "night" : "day";
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#10233e" : "#ffffff");
@@ -324,8 +329,12 @@ export function Header() {
   return (
     <header
       className="topbar"
+      ref={header}
       onKeyDown={(event) => {
-        if (event.key === "Escape") setOpen(false);
+        if (event.key === "Escape" && open) {
+          setOpen(false);
+          header.current.querySelector(".menu-toggle").focus();
+        }
       }}
     >
       <div className="topinner">
@@ -386,7 +395,7 @@ function ZoomPhoto({ src, alt, children }) {
           ref.current.showModal();
         }}
       >
-        <img src={src} alt={alt} loading="lazy" decoding="async" />
+        <img src={src} srcSet={preview(src) + " 1x"} alt={alt} loading="lazy" decoding="async" />
         {children}
         <i>
           <Plus size={18} />
@@ -469,7 +478,9 @@ function HeroSection({ setChoice }) {
   }, []);
   useEffect(() => {
     if (!playing || hover || !visible) return;
-    const timer = setInterval(() => select((n) => (n + 1) % slides.length), 10000);
+    const timer = setInterval(() => {
+      if (!document.hidden) select((n) => (n + 1) % slides.length);
+    }, 10000);
     return () => clearInterval(timer);
   }, [playing, hover, visible]);
   const slide = slides[index];
@@ -477,11 +488,14 @@ function HeroSection({ setChoice }) {
     <section
       id="hero"
       className={index ? "banner secondary" : "banner"}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
+      onPointerEnter={(e) => setHover(e.pointerType === "mouse")}
+      onPointerLeave={() => setHover(false)}
     >
       <div className="hero-background" aria-hidden="true" data-testid="hero-background">
-        <img key={slide.src} src={slide.src} alt="" fetchPriority="high" />
+        <picture key={slide.src}>
+          {index === 0 && <source media="(max-width: 740px)" srcSet="/previews/classroom-mobile.webp" />}
+          <img src={slide.src} alt="" fetchPriority="high" />
+        </picture>
       </div>
       <div className="section-shell hero-copy">
         <p className="section-kicker">乐启享机器人教学主管</p>
@@ -907,7 +921,6 @@ function AiPracticeSection() {
 }
 
 function ContactSection({ onSelectQr }) {
-  const { ZoomIn } = HERO_ICONS;
   return (
     <section id="contact" className="contact-section">
       <div className="section-shell contact-shell">
@@ -931,7 +944,7 @@ function ContactSection({ onSelectQr }) {
               data-testid={item.testId}
             >
               <span className="section-kicker">{item.label}</span>
-              <img src={item.src} alt={item.label} loading="lazy" decoding="async" />
+              <img src={item.src} alt={item.label} loading="lazy" decoding="async" width="160" height="205" />
               <strong>{item.sub}</strong>
               <span className="zoom-label">
                 点击放大
@@ -1191,6 +1204,8 @@ function ProjectShowcaseSection() {
             >
               <img
                 src={"/media/projects/" + id + "-cover.webp"}
+                srcSet={"/previews/" + id + "-cover.webp 720w, /media/projects/" + id + "-cover.webp 1440w"}
+                sizes="(max-width: 740px) 89vw, (max-width: 1440px) 42vw, 604px"
                 alt={name + " · " + line}
                 loading="lazy"
                 decoding="async"
@@ -1217,9 +1232,10 @@ function ProjectShowcaseSection() {
 function HomePage() {
   useEffect(() => {
     const id = window.location.hash.slice(1);
-    if (!["activity", "projects", "works"].includes(id)) return;
+    if (!id || id === "root") return;
     // Lazy images above the requested section can move the target after the initial render.
     const section = document.getElementById(id);
+    if (!section || !section.closest(".site-page")) return;
     const align = () => section.scrollIntoView({ behavior: "instant" });
     align();
     if (!window.ResizeObserver) return;

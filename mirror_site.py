@@ -17,7 +17,6 @@ if str(SCRAPLING_ROOT) not in sys.path:
     sys.path.insert(0, str(SCRAPLING_ROOT))
 
 from bs4 import BeautifulSoup
-from scrapling.fetchers import DynamicFetcher, Fetcher
 
 
 HTML_ATTRS = (
@@ -249,6 +248,8 @@ class SiteMirror:
         self.seen_assets: set[str] = set()
 
     def fetch_page_html(self, url: str) -> str:
+        from scrapling.fetchers import DynamicFetcher, Fetcher
+
         if url == self.site_url:
             response = DynamicFetcher.fetch(url, headless=True, network_idle=True, timeout=45000)
             return response.body.decode("utf-8", errors="ignore")
@@ -256,6 +257,8 @@ class SiteMirror:
         return response.body.decode("utf-8", errors="ignore")
 
     def fetch_binary(self, url: str) -> tuple[bytes, dict[str, str]]:
+        from scrapling.fetchers import Fetcher
+
         response = Fetcher.get(url, timeout=30)
         return response.body, dict(response.headers)
 

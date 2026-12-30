@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Maximize, Minimize, Shuffle, X } from "lucide-react";
+import { preview } from "../preview.js";
 import "../styles/story-folio.css";
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -8,7 +9,7 @@ const title = (item) => item.label.split(" · ").at(-1);
 function Cover({ item, index }) {
   return (
     <span className="folio-cover">
-      <img src={item.src} alt={item.label} loading="lazy" draggable={false} />
+      <img src={preview(item.src)} alt={item.label} decoding="async" loading="lazy" draggable={false} />
       <span aria-hidden="true">
         <b>{title(item)}</b>
         <small>VOL. {pad(index + 1)}</small>

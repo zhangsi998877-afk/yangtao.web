@@ -165,6 +165,34 @@ describe("Yang Tao teaching profile", () => {
     );
   });
 
+  test("keeps the chosen theme on reload and dismisses navigation on an outside tap", () => {
+    const page = render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "切换深色" }));
+    page.unmount();
+    render(<App />);
+    expect(document.documentElement.dataset.theme).toBe("night");
+    fireEvent.click(screen.getByRole("button", { name: "切换浅色" }));
+    localStorage.removeItem("yt-theme");
+    const toggle = screen.getByRole("button", { name: "导航菜单" });
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    fireEvent.pointerDown(document.body);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("uses small previews and opens the original portrait only on demand", () => {
+    render(<App />);
+    const hero = screen.getByTestId("hero-background");
+    expect(hero.querySelector("source")).toHaveAttribute("srcset", "/previews/classroom-mobile.webp");
+    const frame = document.querySelector(".about-project-frame");
+    expect(frame.querySelector(".zoom-photo img")).toHaveAttribute("srcset", "/previews/yang.webp 1x");
+    expect(frame.querySelector("dialog img")).toBeNull();
+    fireEvent.click(frame.querySelector(".zoom-photo"));
+    expect(frame.querySelector("dialog img")).toHaveAttribute("src", "/media/yang.webp?v=20261228");
+    expect(document.querySelector(".ring-image")).toHaveAttribute("loading", "lazy");
+    expect(document.querySelector(".work-disc img")).toHaveAttribute("loading", "lazy");
+  });
+
   test("opens and closes the contact QR modal", async () => {
     render(<App />);
 
